@@ -1,0 +1,31 @@
+// src/lib/prisma.ts
+import { PrismaClient } from "@/generated/prisma/client";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
+};
+
+function createPrismaClient() {
+  // DATABASE_URL'i prisma.config.ts üzerinden değil, runtime'da da
+  // okuyabilmek için doğrudan parse ediyoruz. XAMPP default'ları:
+  // mysql://root:@localhost:3306/tatilsite
+  const url = new URL(process.env.DATABASE_URL ?? "mysql://root:@localhost:3306/tatilsite");
+
+  const adapter = new PrismaMariaDb({
+    host: url.hostname,
+    port: Number(url.port) || 3306,
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database: url.pathname.replace(/^\//, ""),
+    connectionLimit: 5,
+  });
+
+  return new PrismaClient({ adapter });
+}
+
+export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = prisma;
+}

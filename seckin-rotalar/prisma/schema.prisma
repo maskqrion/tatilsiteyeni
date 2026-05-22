@@ -1,0 +1,285 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model bildirimler {
+  id                  Int      @id @default(autoincrement())
+  user_id             Int
+  tetikleyici_user_id Int
+  bildirim_tipi       String   @db.VarChar(50)
+  hedef_id            Int
+  okundu_mu           Boolean? @default(false)
+  olusturulma_tarihi  DateTime @default(now()) @db.Timestamp(0)
+}
+
+model blog_yazilari {
+  id       Int      @id @default(autoincrement())
+  baslik   String   @db.VarChar(255)
+  kategori String?  @db.VarChar(100)
+  ozet     String?  @db.Text
+  icerik   String   @db.LongText
+  resim    String?  @db.VarChar(255)
+  tarih    DateTime @default(now()) @db.Timestamp(0)
+}
+
+model etkinlikler {
+  id                Int      @id @default(autoincrement())
+  rota_id           Int
+  mekan_id          Int?
+  etkinlik_adi      String   @db.VarChar(255)
+  aciklama          String?  @db.Text
+  baslangic_tarihi  DateTime @db.Date
+  bitis_tarihi      DateTime @db.Date
+  konum             String?  @db.VarChar(255)
+  resim_url         String?  @db.VarChar(255)
+  rezervasyon_aktif Boolean? @default(false)
+}
+
+model favoriler {
+  id      Int @id @default(autoincrement())
+  user_id Int
+  rota_id Int
+}
+
+model galeri {
+  id        Int    @id @default(autoincrement())
+  rota_id   Int
+  resim_url String @db.VarChar(255)
+}
+
+model gezi_plani_adimlari {
+  id           Int     @id @default(autoincrement())
+  plan_id      Int
+  gun_numarasi Int
+  sira         Int
+  tip          String? @default("not") @db.VarChar(50)
+  referans_id  String? @db.VarChar(255)
+  ozel_not     String? @db.Text
+}
+
+model gezi_planlari {
+  id                 Int      @id @default(autoincrement())
+  user_id            Int
+  rota_id            Int
+  plan_adi           String   @db.VarChar(255)
+  share_token        String?  @db.VarChar(64)
+  olusturulma_tarihi DateTime @default(now()) @db.Timestamp(0)
+}
+
+model icerik_onerileri {
+  id                 Int                     @id @default(autoincrement())
+  user_id            Int
+  rota_id            Int
+  oneri_tipi         String                  @db.VarChar(50)
+  baslik             String                  @db.VarChar(255)
+  aciklama           String                  @db.Text
+  durum              icerik_onerileri_durum? @default(pending)
+  olusturulma_tarihi DateTime                @default(now()) @db.Timestamp(0)
+}
+
+model ipuclari {
+  id      Int    @id @default(autoincrement())
+  rota_id Int
+  baslik  String @db.VarChar(255)
+  metin   String @db.Text
+}
+
+model kullanici_fotograflari {
+  id              Int                           @id @default(autoincrement())
+  user_id         Int
+  rota_id         Int
+  resim_url       String                        @db.VarChar(255)
+  durum           kullanici_fotograflari_durum? @default(beklemede)
+  yuklenme_tarihi DateTime                      @default(now()) @db.Timestamp(0)
+  rotalar         rotalar                       @relation(fields: [rota_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "foto_rota_fk")
+  users           users                         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "foto_user_fk")
+
+  @@index([rota_id], map: "rota_id")
+  @@index([user_id], map: "user_id")
+}
+
+model kullanici_liste_elemanlari {
+  id        Int                                  @id @default(autoincrement())
+  liste_id  Int
+  item_type kullanici_liste_elemanlari_item_type
+  item_id   Int
+}
+
+model kullanici_listeleri {
+  id                 Int      @id @default(autoincrement())
+  user_id            Int
+  liste_adi          String   @db.VarChar(255)
+  aciklama           String?  @db.Text
+  herkese_acik       Boolean? @default(false)
+  olusturulma_tarihi DateTime @default(now()) @db.Timestamp(0)
+}
+
+model mekan_galerisi {
+  id        Int      @id @default(autoincrement())
+  mekan_id  Int
+  resim_url String   @db.VarChar(255)
+  mekanlar  mekanlar @relation(fields: [mekan_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "galeri_mekan_fk")
+
+  @@index([mekan_id], map: "mekan_id")
+}
+
+model mekan_sahiplik_talepleri {
+  id           Int                             @id @default(autoincrement())
+  user_id      Int
+  mekan_id     Int
+  durum        mekan_sahiplik_talepleri_durum? @default(beklemede)
+  talep_tarihi DateTime                        @default(now()) @db.Timestamp(0)
+}
+
+model mekanlar {
+  id                   Int              @id @default(autoincrement())
+  ad                   String           @db.VarChar(150)
+  kategori             String?          @db.VarChar(100)
+  aciklama             String?          @db.Text
+  owner_id             Int?
+  onaylandi            Boolean?         @default(false)
+  booking_url          String?          @db.VarChar(255)
+  ozel_teklif_baslik   String?          @db.VarChar(150)
+  ozel_teklif_aciklama String?          @db.Text
+  koordinatlar         String?          @db.VarChar(100)
+  mekan_galerisi       mekan_galerisi[]
+  users                users?           @relation(fields: [owner_id], references: [id], onUpdate: Restrict, map: "mekan_owner_fk")
+
+  @@index([owner_id], map: "owner_id")
+}
+
+model rezervasyonlar {
+  id           Int                   @id @default(autoincrement())
+  etkinlik_id  Int
+  user_id      Int
+  ad_soyad     String                @db.VarChar(150)
+  email        String                @db.VarChar(150)
+  kisi_sayisi  Int
+  durum        rezervasyonlar_durum? @default(beklemede)
+  talep_tarihi DateTime              @default(now()) @db.Timestamp(0)
+}
+
+model rota_onerileri {
+  id                 Int                    @id @default(autoincrement())
+  user_id            Int
+  rota_adi           String                 @db.VarChar(255)
+  bolge              String                 @db.VarChar(100)
+  aciklama           String                 @db.Text
+  status             rota_onerileri_status? @default(pending)
+  olusturulma_tarihi DateTime               @default(now()) @db.Timestamp(0)
+}
+
+model rotalar {
+  id                     Int                      @id @default(autoincrement())
+  ad                     String                   @db.VarChar(150)
+  baslik                 String?                  @db.VarChar(200)
+  alt_baslik             String?                  @db.VarChar(255)
+  aciklama               String?                  @db.Text
+  tanitim                String?                  @db.Text
+  resim                  String?                  @db.VarChar(255)
+  bolge                  String?                  @db.VarChar(50)
+  fiyat                  String?                  @default("orta") @db.VarChar(50)
+  aktiviteler            String?                  @db.VarChar(255)
+  etiketler              String?                  @db.VarChar(255)
+  video_url              String?                  @db.VarChar(255)
+  koordinatlar           String?                  @db.VarChar(100)
+  olusturulma_tarihi     DateTime                 @default(now()) @db.Timestamp(0)
+  kullanici_fotograflari kullanici_fotograflari[]
+  yorumlar               yorumlar[]
+}
+
+model users {
+  id                     Int                      @id @default(autoincrement())
+  name                   String                   @db.VarChar(100)
+  email                  String                   @unique(map: "email") @db.VarChar(100)
+  password               String                   @db.VarChar(255)
+  rol                    users_rol?               @default(kullanici)
+  profile_image          String?                  @db.VarChar(255)
+  hakkimda               String?                  @db.Text
+  reset_token            String?                  @db.VarChar(64)
+  reset_token_expiry     DateTime?                @db.DateTime(0)
+  created_at             DateTime                 @default(now()) @db.Timestamp(0)
+  kullanici_fotograflari kullanici_fotograflari[]
+  mekanlar               mekanlar[]
+  yorumlar               yorumlar[]
+}
+
+model yorum_begeni {
+  id       Int @id @default(autoincrement())
+  user_id  Int
+  yorum_id Int
+}
+
+model yorumlar {
+  id             Int                  @id @default(autoincrement())
+  rota_id        Int
+  user_id        Int
+  parent_id      Int?
+  yorum_metni    String               @db.Text
+  puan           Int?                 @default(0)
+  yorum_tipi     yorumlar_yorum_tipi? @default(yorum)
+  tarih          DateTime             @default(now()) @db.Timestamp(0)
+  yorumlar       yorumlar?            @relation("yorumlarToyorumlar", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "yorum_parent_fk")
+  other_yorumlar yorumlar[]           @relation("yorumlarToyorumlar")
+  rotalar        rotalar              @relation(fields: [rota_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "yorum_rota_fk")
+  users          users                @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "yorum_user_fk")
+
+  @@index([parent_id], map: "parent_id")
+  @@index([rota_id], map: "rota_id")
+  @@index([user_id], map: "user_id")
+}
+
+enum kullanici_liste_elemanlari_item_type {
+  rota
+  mekan
+  blog
+}
+
+enum mekan_sahiplik_talepleri_durum {
+  beklemede
+  onaylandi
+  reddedildi
+}
+
+enum kullanici_fotograflari_durum {
+  beklemede
+  onaylandi
+  reddedildi
+}
+
+enum users_rol {
+  kullanici
+  admin
+  mekan_sahibi
+  premium_mekan
+}
+
+enum rota_onerileri_status {
+  pending
+  approved
+  rejected
+}
+
+enum icerik_onerileri_durum {
+  pending
+  approved
+  rejected
+}
+
+enum rezervasyonlar_durum {
+  beklemede
+  onayland_  @map("onaylandı")
+  reddedildi
+}
+
+enum yorumlar_yorum_tipi {
+  yorum
+  soru
+  cevap
+}
